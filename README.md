@@ -1,14 +1,14 @@
-# Forecasting vs. Reconstruction with FITS for Univariate Time Series Anomaly Detection
+# Forecasting vs. Reconstruction with FITS
 
 EECS 6412 Data Mining · York University · Fall 2026
 
 Abhishek Amin, Huayi Chen and Parattakorn Kamlangdee
 
-Can we detect an anomaly as soon as a new observation arrives? We compare one-step Forecast-FITS with Reconstruction-FITS, KAN-AD, Recon-LastPos and a last-value predictor. Forecast-FITS detected more events than Reconstruction-FITS on both datasets. On NAB, this came with lower average precision. On UCR, it also raised more alarms outside the labelled events.
+We compare Forecast-FITS, Reconstruction-FITS, KAN-AD, Recon-LastPos and Persistence on NAB and UCR. Forecast-FITS detected more events than Reconstruction-FITS on both datasets. It also raised more false alarms on UCR.
 
-## Reproduce the report
+## Reproduce the results
 
-[Download the repository](https://github.com/stoicduck04/Time-Series-Anomaly-Detection-Model-Comparision/archive/refs/heads/main.zip) and extract it, or clone it with Git. Open a terminal at the repository root. Use Python 3.10 or 3.11 in a fresh environment.
+[Download the ZIP](https://github.com/stoicduck04/Time-Series-Anomaly-Detection-Model-Comparision/archive/refs/heads/main.zip), extract it and open a terminal in the repository root. Use a fresh Python 3.10 environment.
 
 ```bash
 cd Final
@@ -16,33 +16,27 @@ python -m pip install -r requirements.txt
 python evaluate.py
 ```
 
-After installation, the evaluator works offline. It reads [reference](Final/reference), checks the series, seeds and thresholds, and writes 11 CSV files to a new folder under `outputs/FITS_final/`. Open the folder printed by the command to see the tables. Replay uses archived metrics. To generate point-by-point scores, follow the training instructions below.
+After installation, the last command works offline. It uses the [archived metrics](Final/reference) to generate 11 CSV files without training. Open the folder printed in the terminal under `Final/outputs/FITS_final/`.
 
-Start with `seed_stability.csv` for model averages and `paired.csv` for differences between models. The following AP values are means across three seeds.
+| Report | Output files |
+| --- | --- |
+| Tables 3 and 4 | `seed_stability.csv` for averages and `by_seed.csv` for individual seeds |
+| Table 5 | `paired.csv` for differences and 95% confidence intervals |
+| Figures 3 and 4 | `budget_summary.csv`, `budget_directions.csv`, `ucr_length.csv` |
+| Tables D1–D5, in order | `partitions.csv`, `main.csv`, `edge_summary.csv`, `alarms.csv`, `thresholds.csv` |
 
-| Dataset | Reconstruction-FITS | Forecast-FITS | KAN-AD |
-| --- | ---: | ---: | ---: |
-| NAB, 47 positive test series | 0.271 | 0.218 | 0.180 |
-| UCR, 203 common series | 0.119 | 0.125 | 0.107 |
+Select `NAB` and `UCR_common` for the main comparison. The latter covers the 203 series shared with KAN-AD. Use `UCR_full` for all 250 UCR series. The files label Reconstruction-FITS as `Reconstruction`.
 
 ## Run the notebooks
 
-Run `python -m jupyterlab` from `Final/`. Keep the Python files and `reference/` beside the notebooks. Start each notebook with a fresh kernel and run the cells in order. The FITS experiments used Python 3.10.21, PyTorch 2.5.1+cu121 and an RTX 4070. A CPU works for replay and small examples. Full training can take several hours, and results can vary with hardware.
+Run `python -m jupyterlab` from `Final/`. Use a fresh kernel for each notebook, change the first code cell and run all cells.
 
-| Notebook | Purpose |
-| --- | --- |
-| [FITS_NAB_UCR.ipynb](Final/FITS_NAB_UCR.ipynb) | Combined comparison. Set `REPLAY = True` to reproduce the archived tables and plot. |
-| [KANAD_NAB_UCR.ipynb](Final/KANAD_NAB_UCR.ipynb) | Define and train KAN-AD, export scores and compare a full run with archived FITS results. |
+**Small example.** Open [FITS_NAB_UCR.ipynb](Final/FITS_NAB_UCR.ipynb) with the defaults to train on three NAB and two UCR series at seed 42. Set `DATASETS = ['NAB']` to skip the 184 MB UCR download. For offline replay, set `REPLAY = True`.
 
-**Small example.** The default settings use three NAB series and two UCR series at seed 42. Run the combined notebook alone to try FITS. To include KAN-AD, run its notebook first and set `KAN_DIR = Path('outputs/kan_demo')` in the combined notebook. Set `DATASETS = ['NAB']` in the FITS notebook to skip the UCR download.
+**Full comparison.** A GPU is recommended.
 
-**Full comparison.** In the KAN-AD notebook set `RUN_ALL = True`. It trains on 58 NAB and 203 UCR series, writes scores for seeds 42, 43 and 44 under `KAN-AD/`, and evaluates all three seeds. A full run replaces the selected score files. Change `ROOT` if you need to keep another run. To repeat only the comparison with archived FITS results, run this from `Final/` after exporting all scores.
-
-```bash
-python evaluate.py --kan-dir KAN-AD
-```
-
-To retrain FITS as well, use these settings in the combined notebook. Leave `KAN_DIR = None` if you only need FITS and the two controls. Select `UCR_full` for all 250 UCR series or `UCR_common` for the 203 shared series.
+1. In [KANAD_NAB_UCR.ipynb](Final/KANAD_NAB_UCR.ipynb), set `RUN_ALL = True`. This replaces scores in `KAN-AD/` for seeds 42, 43 and 44. The last cell compares them with archived FITS results. To repeat only that comparison, run `python evaluate.py --kan-dir KAN-AD`.
+2. In the FITS notebook, use the settings below. For FITS and controls alone, skip step 1 and set `KAN_DIR = None`.
 
 ```python
 REPLAY = False
@@ -53,7 +47,10 @@ RUN_BUDGET = True
 KAN_DIR = Path('KAN-AD')
 ```
 
-**Colab.** Open a notebook from GitHub. In a new cell before the first import, run the following once per runtime. Use the same runtime for both models or copy the exported score folder into the second runtime. Download the outputs before closing the session.
+<details>
+<summary>Using Google Colab</summary>
+
+Open the notebook from GitHub and run this setup cell first in a new runtime. Keep the KAN-AD scores in the same working directory when you switch notebooks.
 
 ```python
 !git clone --depth 1 https://github.com/stoicduck04/Time-Series-Anomaly-Detection-Model-Comparision.git /content/tsad
@@ -61,42 +58,10 @@ KAN_DIR = Path('KAN-AD')
 %pip install -q -r requirements.txt
 ```
 
-## Data and evaluation
+</details>
 
-[series_data.py](Final/series_data.py) downloads missing data into `Final/data/raw/`. The repository includes the archived metrics. Training generates the score arrays locally.
+## Data and sources
 
-* [NAB](https://github.com/numenta/NAB/tree/ea702d75cc2258d9d7dd35ca8e5e2539d71f3140) uses chronological 30% training, 20% validation and 50% test splits. Both endpoints of each interval in `combined_windows.json` count. We report detection metrics on 47 positive series and false positives per 1,000 test points on the other 11.
-* The [UCR archive](https://www.cs.ucr.edu/~eamonn/time_series_data_2018/UCR_TimeSeriesAnomalyDatasets2021.zip) is about 184 MB. We split each official training prefix 80/20 and keep the original test split. The [ID map](Final/reference/ucr_name_map.csv) matches 203 [CSTCloudOps series](https://github.com/CSTCloudOps/datasets/tree/0c6dfa195a5af8ef75938bc1ca6b870e49c7b14a/UTS/UCR) to the official files. Their values match, but the supplied labels omit the first point of each event. All methods now read the original one-based inclusive filename intervals, including both single-point events. This gives 36,502 positive test points on the common set.
-* [evaluate.py](Final/evaluate.py) flags scores strictly above the validation quantile (0.99 for the main results). Point F1 uses the original binary predictions without point adjustment. Event F1 uses one-to-one matching between overlapping alarm and event intervals. Strict Top-1 and Top-1 within 100 points are fractions.
-* The same script computes each seed's macro average, then reports the mean and sample SD across seeds. For paired differences we average within each series first and bootstrap the paired series 10,000 times with seed 6412. Persistence is deterministic (seed 0). Recon-LastPos uses three seeds on NAB and only seed 42 on UCR.
+[series_data.py](Final/series_data.py) downloads [NAB](https://github.com/numenta/NAB/tree/ea702d75cc2258d9d7dd35ca8e5e2539d71f3140) and the [UCR archive](https://www.cs.ucr.edu/~eamonn/time_series_data_2018/UCR_TimeSeriesAnomalyDatasets2021.zip) as needed. We use the original UCR filename intervals, including both endpoints, for every model. [evaluate.py](Final/evaluate.py) applies the same metrics to all methods without point adjustment.
 
-### Import existing KAN-AD scores
-
-For each series and seed, save one finite score per validation and test point in chronological order. Use both `_val.npy` and `_test.npy`. The importer accepts either layout below. Keep only one complete pair for each series.
-
-| Dataset | Current example | Earlier export accepted by the importer |
-| --- | --- | --- |
-| NAB | `NAB/seed42/realKnownCause/nyc_taxi_val.npy` | `NAB/seed42/realKnownCause__nyc_taxi_val.npy` |
-| UCR | `UCR/seed42/109_1sddb40_test.npy` | `UCR/seed42/1sddb40_test.npy` |
-
-The [KAN-AD notebook](Final/KANAD_NAB_UCR.ipynb) uses the preceding 96 standardised differences to score the first target of each split. The exporter checks target indices. The importer checks shapes and finite values. Length alone cannot detect a shift in external scores. A full comparison reads 1,566 arrays. The archive contains 7,740 FITS and control records and 2,349 KAN-AD records across three quantiles. We recalculated KAN-AD metrics from the exported arrays, including all 203 UCR series for each seed.
-
-## Find a result
-
-| Report | Files in the new run folder |
-| --- | --- |
-| Tables 3 and 4 | `seed_stability.csv` and `by_seed.csv`. Select `NAB` and `UCR_common`. |
-| Table 5 | `paired.csv`. Select Forecast-FITS minus Reconstruction for the differences and 95% intervals. |
-| Figure 3 and Section 6.3 | `budget_summary.csv` and `budget_directions.csv` at seed 42. |
-| Figure 4 | `ucr_length.csv` |
-| Table D1 | `partitions.csv` for `NAB` and `UCR_common` |
-| Table D2 | `main.csv` for `UCR_full` at seed 42, plus deterministic Persistence |
-| Tables D3, D4 and D5 | `edge_summary.csv`, `alarms.csv` and `thresholds.csv` |
-
-The CSV files use `Reconstruction` for Reconstruction-FITS. Empty cells indicate an inapplicable metric or an SD with only one run. The FITS notebook generates an AP plot for seed 42 and Persistence in each run folder. For the taxi example in Figure 2, use the full KAN-AD export and open the score arrays under `series/NAB/realKnownCause/nyc_taxi/` in the new combined output folder. The small demo processes fewer NAB series, which changes the KAN-AD random number sequence.
-
-## Earlier work and sources
-
-The [midterm FITS](Midterm/FITS_NAB.ipynb) and [midterm KAN-AD](Midterm/KANAD_NAB.ipynb) notebooks cover NAB. The final experiments add UCR, causal forecasting, control models and the shared evaluation.
-
-We adapted [FITS](https://github.com/VEWOXIC/FITS/blob/d040bb015b6299da26d879b90dd19c80fb72c160/AD/FITS.py) by Xu, Zeng and Xu ([Apache 2.0](Final/LICENSE-FITS.txt)) and [KAN-AD](https://github.com/CSTCloudOps/KAN-AD) by Zhou et al. ([MIT](Final/LICENSE-KAN-AD.txt)).
+We adapted [FITS](https://github.com/VEWOXIC/FITS/blob/d040bb015b6299da26d879b90dd19c80fb72c160/AD/FITS.py) ([Apache 2.0](Final/LICENSE-FITS.txt)) and [KAN-AD](https://github.com/CSTCloudOps/KAN-AD) ([MIT](Final/LICENSE-KAN-AD.txt)). The [midterm notebooks](Midterm) cover NAB.
