@@ -1,6 +1,6 @@
 # Forecasting vs. Reconstruction with FITS
 
-EECS 6412 Data Mining · York University · Fall 2026
+EECS 6412 Data Mining · York University
 
 Abhishek Amin, Huayi Chen and Parattakorn Kamlangdee
 
