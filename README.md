@@ -14,10 +14,9 @@ Can we detect an anomaly as soon as a new observation arrives? We compare one-st
 cd Final
 python -m pip install -r requirements.txt
 python evaluate.py
-python -m unittest -v
 ```
 
-After installation, these commands work offline. The evaluator reads [reference](Final/reference), checks the series, seeds and thresholds, and writes 11 CSV files to a new folder under `outputs/FITS_final/`. The tests compare those calculations with the [saved results](Final/results). Replay uses archived metrics. To generate point-by-point scores, follow the training instructions below.
+After installation, the evaluator works offline. It reads [reference](Final/reference), checks the series, seeds and thresholds, and writes 11 CSV files to a new folder under `outputs/FITS_final/`. The [saved results](Final/results) are available for comparison. Replay uses archived metrics. To generate point-by-point scores, follow the training instructions below.
 
 If you only need the numbers, open [seed_stability.csv](Final/results/seed_stability.csv) and [paired.csv](Final/results/paired.csv). The following AP values are means across three seeds.
 
@@ -34,9 +33,8 @@ Run `python -m jupyterlab` from `Final/`. Keep the Python files and `reference/`
 | --- | --- |
 | [FITS_NAB_UCR.ipynb](Final/FITS_NAB_UCR.ipynb) | Combined comparison. Set `REPLAY = True` to reproduce the archived tables and plot. |
 | [KANAD_NAB_UCR.ipynb](Final/KANAD_NAB_UCR.ipynb) | Train KAN-AD, export scores and compare a full run with archived FITS results. |
-| [FITS_NAB_UCR_Only.ipynb](Final/FITS_NAB_UCR_Only.ipynb) | Standalone FITS and controls. Its UCR tables cover all 250 series. Use the combined notebook for the 203-series comparison. |
 
-**Small example.** The default settings use three NAB series and two UCR series at seed 42. Run the combined notebook alone to try FITS. To include KAN-AD, run its notebook first and set `KAN_DIR = Path('outputs/kan_demo')` in the combined notebook. Set `DATASETS = ['NAB']` in either FITS notebook to skip the UCR download.
+**Small example.** The default settings use three NAB series and two UCR series at seed 42. Run the combined notebook alone to try FITS. To include KAN-AD, run its notebook first and set `KAN_DIR = Path('outputs/kan_demo')` in the combined notebook. Set `DATASETS = ['NAB']` in the FITS notebook to skip the UCR download.
 
 **Full comparison.** In the KAN-AD notebook set `RUN_ALL = True`. It trains on 58 NAB and 203 UCR series, writes scores for seeds 42, 43 and 44 under `KAN-AD/`, and evaluates all three seeds. A full run replaces the selected score files. Change `ROOT` if you need to keep another run. To repeat only the comparison with archived FITS results, run this from `Final/` after exporting all scores.
 
@@ -44,7 +42,7 @@ Run `python -m jupyterlab` from `Final/`. Keep the Python files and `reference/`
 python evaluate.py --kan-dir KAN-AD
 ```
 
-To retrain FITS as well, use these settings in the combined notebook. Leave `KAN_DIR = None` if you only need FITS and the two controls.
+To retrain FITS as well, use these settings in the combined notebook. Leave `KAN_DIR = None` if you only need FITS and the two controls. Select `UCR_full` for all 250 UCR series or `UCR_common` for the 203 shared series.
 
 ```python
 REPLAY = False
@@ -94,7 +92,7 @@ For each series and seed, save one finite score per validation and test point in
 | Tables D1 and D2 | [Partition counts](Final/results/partitions.csv) and [seed 42 plus Persistence](Final/results/main.csv) for `UCR_full` |
 | Tables D3, D4 and D5 | [Edge errors](Final/results/edge_summary.csv), [alarm counts](Final/results/alarms.csv) and [threshold sensitivity](Final/results/thresholds.csv) |
 
-The CSV files use `Reconstruction` for Reconstruction-FITS. Empty cells indicate an inapplicable metric or an SD with only one run. The [AP plot](Final/results/comparison.png) shows seed 42 and Persistence. For the taxi example in Figure 2, use the full KAN-AD export and open the score arrays under `series/NAB/realKnownCause/nyc_taxi/` in the new combined output folder. The small demo processes fewer NAB series, which changes the KAN-AD random number sequence.
+The CSV files use `Reconstruction` for Reconstruction-FITS. Empty cells indicate an inapplicable metric or an SD with only one run. The FITS notebook generates an AP plot for seed 42 and Persistence in each run folder. For the taxi example in Figure 2, use the full KAN-AD export and open the score arrays under `series/NAB/realKnownCause/nyc_taxi/` in the new combined output folder. The small demo processes fewer NAB series, which changes the KAN-AD random number sequence.
 
 ## Earlier work and sources
 
